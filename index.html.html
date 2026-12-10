@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Pokémon TCG Vault</title>
+<meta name="claude:search" content="Sammelkarten-App für Pokémon-Karten: Kartenlager, 3D-Karte mit Holo-Effekt zum Drehen, manuelles Sleeven mit Schutzhüllen und ein Binder mit Seiten, in den man Karten selbst zieht. Dunkles Design für das iPhone, Sammlung wird im Browser gespeichert.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="TCG Vault">
+<meta name="theme-color" content="#0b0d14">
+<style>
+:root{color-scheme:dark;--bg:#0b0d14;--panel:#151826;--panel2:#1d2133;--line:#2a2f47;--tx:#eef0f8;--mut:#8b92b0;--acc:#ffcb3d;--acc2:#6c7bff;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{height:100%;scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;height:100%;background:var(--bg);color:var(--tx);font:15px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none}
+#app{display:flex;flex-direction:column;height:100%;max-width:900px;margin:0 auto}
+header{padding:14px 18px 8px;display:flex;justify-content:space-between;align-items:baseline}
+header h1{margin:0;font-size:20px;letter-spacing:.5px}header h1 b{color:var(--acc)}
+header span{color:var(--mut);font-size:13px}
+main{flex:1;overflow-y:auto;padding:6px 16px 20px;-webkit-overflow-scrolling:touch}
+nav{display:flex;background:var(--panel);border-top:1px solid var(--line)}
+nav button{flex:1;background:none;border:0;color:var(--mut);padding:10px 0 8px;font-size:11px;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer}
+nav button.on{color:var(--acc)}nav svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.btn{background:var(--panel2);border:1px solid var(--line);color:var(--tx);padding:10px 14px;border-radius:12px;font-size:14px;cursor:pointer}
+.btn.pri{background:linear-gradient(135deg,#ffcb3d,#ff9d2e);color:#1a1200;border:0;font-weight:700}
+.btn.danger{color:#ff7b7b}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}
+select,input[type=text]{background:var(--panel2);border:1px solid var(--line);color:var(--tx);padding:10px;border-radius:10px;font-size:15px;width:100%;user-select:text;-webkit-user-select:text}
+.row select{width:auto;flex:1}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:12px}
+.card{position:relative;aspect-ratio:63/88;border-radius:7px;background:linear-gradient(160deg,#2c3354,#171a2b);border:1px solid #3a4166;overflow:hidden;box-shadow:0 4px 12px #0008}
+.card img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
+.card .ph{position:absolute;inset:0;padding:8px;display:flex;flex-direction:column;justify-content:space-between;font-size:11px;color:var(--mut)}
+.card .ph b{color:var(--tx);font-size:12px}
+.card.sl{border:3px solid var(--sc,#9ad)}
+.tile{cursor:pointer}.tile small{display:block;color:var(--mut);font-size:11px;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.badge{position:absolute;top:4px;right:4px;background:var(--acc);color:#1a1200;border-radius:9px;font-size:11px;font-weight:700;padding:1px 6px;z-index:2}
+.empty{color:var(--mut);text-align:center;padding:40px 20px}
+.ghost{position:fixed;width:84px;transform:translate(-50%,-60%) rotate(5deg);z-index:99;pointer-events:none;box-shadow:0 14px 30px #000a}
+.binder{border-radius:16px;padding:14px;background:var(--b1);border:2px solid var(--b2);box-shadow:inset 0 0 40px #0008,0 10px 30px #000a}
+.d0{--b1:#14214a;--b2:#2e4aa0}.d1{--b1:#3b0f1c;--b2:#9a2b45}.d2{--b1:#16130a;--b2:#c9a227}
+.bpage{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;background:#0003;padding:10px;border-radius:10px;border:1px dashed #fff2}
+.slot{aspect-ratio:63/88;border-radius:7px;background:#0005;border:1px dashed #fff3;touch-action:none}
+.slot.hot{outline:2px solid var(--acc)}
+.slot .card{touch-action:none;cursor:grab}
+.tray{display:flex;gap:10px;overflow-x:auto;padding:10px;background:var(--panel);border:1px solid var(--line);border-radius:12px;min-height:130px}
+.tray.hot{outline:2px solid var(--acc)}
+.tray .card{width:70px;flex:none;touch-action:pan-x}.tray .card.sel{outline:3px solid var(--acc)}
+.modal{position:fixed;inset:0;background:#000c;z-index:50;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--panel);width:100%;max-width:520px;max-height:94%;overflow-y:auto;border-radius:20px 20px 0 0;padding:16px;padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))}
+.stage{perspective:900px;display:flex;justify-content:center;padding:10px 0 18px}
+.tilt{width:210px;transform-style:preserve-3d;transition:transform .12s}
+.flip{position:relative;aspect-ratio:63/88;transform-style:preserve-3d;transition:transform .7s cubic-bezier(.3,1.3,.5,1)}
+.flip.f{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.face .card{width:100%;height:100%}
+.back{transform:rotateY(180deg);border-radius:10px;background:repeating-linear-gradient(45deg,#1a3a8a 0 10px,#1f48a8 10px 20px);border:6px solid #e8c13a;display:flex;align-items:center;justify-content:center;text-align:center;font-size:11px;color:#fff;padding:14px;box-shadow:0 8px 20px #000a}
+.holo{position:absolute;inset:0;pointer-events:none;mix-blend-mode:color-dodge;opacity:.55;border-radius:7px;background:radial-gradient(circle at var(--mx,50%) var(--my,50%),#fff9,transparent 45%),linear-gradient(115deg,#f0f,#0ff,#ff0,#0f8,#f0f);background-size:100% 100%,300% 300%;background-position:0 0,var(--mx,50%) var(--my,50%)}
+.bench{margin-top:14px;padding:12px;background:var(--bg);border:1px solid var(--line);border-radius:14px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px}
+.chip{flex:none;padding:8px 12px;border-radius:20px;border:2px solid var(--c);background:var(--panel2);color:var(--tx);font-size:13px;cursor:pointer}
+.chip.on{background:var(--c);color:#111}
+.work{display:flex;justify-content:space-around;align-items:center;margin-top:12px;min-height:190px}
+.sleeve{position:relative;width:114px;height:160px;border-radius:9px;border:3px solid var(--sc);background:#ffffff14;overflow:hidden;box-shadow:inset 0 0 14px #fff2}
+.sleeve.tl{border-radius:4px;border-width:6px;background:#cfe8ff22}
+.sleeve .card{position:absolute;left:6px;right:6px;top:6px;bottom:6px;width:auto}
+.sleeve.go .card{animation:slide .8s ease-out}
+@keyframes slide{from{transform:translateY(-110%)}to{transform:none}}
+.lbl{color:var(--mut);font-size:12px;margin:12px 0 4px;display:block}
+.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--panel2);border:1px solid var(--line);padding:10px 16px;border-radius:20px;z-index:80;font-size:14px}
+.note{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;color:var(--mut);font-size:13px;margin:10px 0}
+</style>
+</head>
+<body>
+<div id="app">
+ <header><h1>Pokémon <b>TCG Vault</b></h1><span id="cnt"></span></header>
+ <main id="main"></main>
+ <nav id="nav"></nav>
+</div>
+<script>
+(function(){
+var KEY="tcgvault.v1";
+var SLEEVES=[["Klar","#9ad4ff"],["Rot","#ff5a5a"],["Blau","#4d7dff"],["Schwarz","#555a6e"],["Toploader","#cfe8ff"]];
+var RAR=["unbekannt","Common","Uncommon","Rare","Rare Holo","Reverse Holo","EX","V","VMAX","VSTAR","Ultra Rare","Secret Rare","Promo"];
+var LANG=["Deutsch","简体中文","Andere"];
+var IC={
+ sets:'<path d="M4 7l8-4 8 4-8 4z"/><path d="M4 12l8 4 8-4M4 17l8 4 8-4"/>',
+ lager:'<rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="9" rx="1"/><rect x="3" y="15" width="7" height="6" rx="1"/><rect x="14" y="15" width="7" height="6" rx="1"/>',
+ binder:'<path d="M5 3h12a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5z"/><path d="M9 3v18M13 8h3M13 12h3"/>',
+ add:'<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>',
+ info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>'};
+var S={cards:[],design:0,pages:1,slots:Array(9).fill(null)};
+var tab="lager",pg=0,sel=null,sortBy="neu",onlyFree=false,ctx=null;
+function load(){try{var r=localStorage.getItem(KEY);if(r){var d=JSON.parse(r);if(d&&d.cards){S=d;}}}catch(x){}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(x){toast("Speichern nicht möglich (Browser-Speicher voll oder gesperrt)")}}
+function $(s,r){return (r||document).querySelector(s)}
+function esc(t){return String(t==null?"":t).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function byId(id){return S.cards.filter(function(c){return c.id===id})[0]}
+function placed(id){return S.slots.indexOf(id)>=0}
+function toast(m){var t=document.createElement("div");t.className="toast";t.textContent=m;document.body.appendChild(t);setTimeout(function(){t.remove()},2200)}
+/* Sound */
+var AC;function sfx(kind){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();var d=kind==="slide"?0.5:0.12,n=AC.sampleRate*d,b=AC.createBuffer(1,n,AC.sampleRate),a=b.getChannelData(0);for(var i=0;i<n;i++){a[i]=(Math.random()*2-1)*(1-i/n)*(kind==="slide"?0.35:0.5)}var s=AC.createBufferSource();s.buffer=b;var f=AC.createBiquadFilter();f.type="bandpass";f.frequency.value=kind==="slide"?2200:900;s.connect(f);f.connect(AC.destination);s.start()}catch(x){}}
+/* Karten-Element */
+function cardEl(c,holo){var d=document.createElement("div");d.className="card"+(c.sleeve?" sl":"");if(c.sleeve){var sc=SLEEVES.filter(function(s){return s[0]===c.sleeve})[0];if(sc)d.style.setProperty("--sc",sc[1])}
+ d.innerHTML=(c.img?'<img loading="lazy" alt="'+esc(c.name)+'" src="'+c.img+'">':'<div class="ph"><b>'+esc(c.name)+'</b><span>'+esc(c.set||"Set unbekannt")+' · '+esc(c.num||"–")+'</span></div>')+(holo?'<div class="holo"></div>':"");return d}
+/* Drag */
+function drag(e,c,onDrop,onTap,hotSel){
+ if(e.button>0)return;var sx=e.clientX,sy=e.clientY,g=null,last=null;
+ function mv(ev){if(!g&&Math.hypot(ev.clientX-sx,ev.clientY-sy)>8){g=cardEl(c);g.classList.add("ghost");document.body.appendChild(g)}
+  if(g){g.style.left=ev.clientX+"px";g.style.top=ev.clientY+"px";ev.preventDefault();var t=document.elementFromPoint(ev.clientX,ev.clientY),h=t&&t.closest("[data-drop]");if(last&&last!==h)last.classList.remove("hot");if(h)h.classList.add("hot");last=h}}
+ function up(ev){removeEventListener("pointermove",mv);removeEventListener("pointerup",up);removeEventListener("pointercancel",up);
+  if(last)last.classList.remove("hot");
+  if(g){g.remove();if(ev.type==="pointerup"){var t=document.elementFromPoint(ev.clientX,ev.clientY),h=t&&t.closest("[data-drop]");if(h)onDrop(h)}}else if(ev.type==="pointerup"&&onTap)onTap()}
+ addEventListener("pointermove",mv,{passive:false});addEventListener("pointerup",up);addEventListener("pointercancel",up)}
+/* Navigation */
+function nav(){var n=$("#nav");n.innerHTML="";[["lager","Lager"],["binder","Binder"],["sets","Sets"],["add","Hinzufügen"],["info","Info"]].forEach(function(t){var b=document.createElement("button");b.className=tab===t[0]?"on":"";b.innerHTML='<svg viewBox="0 0 24 24">'+IC[t[0]]+'</svg>'+t[1];b.onclick=function(){tab=t[0];render()};n.appendChild(b)});
+ $("#cnt").textContent=S.cards.length+" Karten"}
+function render(){nav();var m=$("#main");m.innerHTML="";({lager:vLager,binder:vBinder,sets:vSets,add:vAdd,info:vInfo})[tab](m)}
+/* Lager */
+function vLager(m){
+ var h=document.createElement("div");h.innerHTML='<div class="row"><select id="so"><option value="neu">Neueste zuerst</option><option value="name">Name A–Z</option><option value="set">Set</option><option value="rar">Seltenheit</option></select><button class="btn" id="fr">'+(onlyFree?"Alle zeigen":"Nur ohne Binderplatz")+'</button></div>';m.appendChild(h);
+ $("#so",m).value=sortBy;$("#so",m).onchange=function(){sortBy=this.value;render()};$("#fr",m).onclick=function(){onlyFree=!onlyFree;render()};
+ var list=S.cards.slice();if(onlyFree)list=list.filter(function(c){return!placed(c.id)});
+ if(sortBy==="neu")list.reverse();if(sortBy==="name")list.sort(function(a,b){return a.name.localeCompare(b.name)});
+ if(sortBy==="set")list.sort(function(a,b){return(a.set||"").localeCompare(b.set||"")||(a.num||"").localeCompare(b.num||"",undefined,{numeric:true})});
+ if(sortBy==="rar")list.sort(function(a,b){return RAR.indexOf(b.rar)-RAR.indexOf(a.rar)});
+ if(!list.length){m.insertAdjacentHTML("beforeend",'<div class="empty">'+(S.cards.length?"Keine Karten in dieser Ansicht.":"Dein Kartenlager ist leer.<br>Füge unter „Hinzufügen“ deine erste Karte hinzu.")+'</div>');return}
+ var cnt={};S.cards.forEach(function(c){var k=[c.name,c.set,c.num].join("|");cnt[k]=(cnt[k]||0)+1});
+ var g=document.createElement("div");g.className="grid";
+ list.forEach(function(c){var t=document.createElement("div");t.className="tile";var el=cardEl(c);var k=[c.name,c.set,c.num].join("|");if(cnt[k]>1)el.insertAdjacentHTML("afterbegin",'<span class="badge">×'+cnt[k]+'</span>');t.appendChild(el);t.insertAdjacentHTML("beforeend","<small>"+esc(c.name)+(placed(c.id)?" · im Binder":"")+"</small>");t.onclick=function(){openCard(c.id)};g.appendChild(t)});m.appendChild(g)}
+/* Karten-Ansicht */
+function openCard(id){var c=byId(id);if(!c)return;var mo=document.createElement("div");mo.className="modal";
+ mo.innerHTML='<div class="sheet"><div class="stage"><div class="tilt"><div class="flip"><div class="face fr"></div><div class="face back"><div><b>Kartenrückseite</b><br>Platzhalter-Design, kein offizielles Artwork</div></div></div></div></div>'+
+ '<div class="row"><button class="btn" id="b1">Drehen</button><button class="btn" id="b2">Sleeven</button><button class="btn danger" id="b3">Löschen</button><button class="btn pri" id="b4">Schließen</button></div>'+
+ '<div class="note" id="inf"></div><div id="bench"></div></div>';
+ document.body.appendChild(mo);
+ function info(){$("#inf",mo).innerHTML="<b style='color:var(--tx)'>"+esc(c.name)+"</b><br>Set: "+esc(c.set||"unbekannt")+" · Nr.: "+esc(c.num||"unbekannt")+"<br>Seltenheit: "+esc(c.rar||"unbekannt")+" · Sprache: "+esc(c.lang||"unbekannt")+"<br>Preis: keine Daten (Quelle fehlt)<br>Schutz: "+esc(c.sleeve||"keine")+(placed(id)?"<br>Liegt im Binder (Seite "+(Math.floor(S.slots.indexOf(id)/9)+1)+")":"")}
+ info();var front=cardEl(c,true);$(".fr",mo).appendChild(front);
+ var fl=$(".flip",mo),ti=$(".tilt",mo);
+ $("#b1",mo).onclick=function(){fl.classList.toggle("f");sfx("tick")};
+ function tilt(e){var r=fl.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;x=Math.max(0,Math.min(1,x));y=Math.max(0,Math.min(1,y));ti.style.transform="rotateY("+((x-.5)*30)+"deg) rotateX("+((.5-y)*30)+"deg)";front.style.setProperty("--mx",(x*100)+"%");front.style.setProperty("--my",(y*100)+"%")}
+ $(".stage",mo).addEventListener("pointermove",tilt);$(".stage",mo).addEventListener("pointerleave",function(){ti.style.transform=""});
+ $("#b4",mo).onclick=function(){mo.remove();render()};
+ mo.addEventListener("click",function(e){if(e.target===mo){mo.remove();render()}});
+ $("#b3",mo).onclick=function(){if(!$("#b3",mo).dataset.sure){$("#b3",mo).dataset.sure=1;$("#b3",mo).textContent="Wirklich löschen?";return}
+  var i=S.slots.indexOf(id);if(i>=0)S.slots[i]=null;S.cards=S.cards.filter(function(x){return x.id!==id});save();mo.remove();render()};
+ $("#b2",mo).onclick=function(){bench(mo,c,info)}}
+/* Sleeve-Werkbank */
+function bench(mo,c,info){var b=$("#bench",mo);if(b.innerHTML){b.innerHTML="";return}var cur=c.sleeve||SLEEVES[0][0];
+ function draw(){var sc=SLEEVES.filter(function(s){return s[0]===cur})[0];var tl=cur==="Toploader";
+  b.innerHTML='<div class="bench"><span class="lbl">1. Schutzhülle wählen</span><div class="chips"></div><span class="lbl">2. Karte mit dem Finger in die Hülle ziehen</span><div class="work"><div id="src"></div><div class="sleeve'+(tl?" tl":"")+'" data-drop="sleeve" style="--sc:'+sc[1]+'"></div></div><div class="row" id="sr"></div></div>';
+  var ch=$(".chips",b);SLEEVES.forEach(function(s){var x=document.createElement("button");x.className="chip"+(s[0]===cur?" on":"");x.style.setProperty("--c",s[1]);x.textContent=s[0];x.onclick=function(){cur=s[0];draw()};ch.appendChild(x)});
+  var sl=$(".sleeve",b),src=$("#src",b);
+  if(c.sleeve===cur){sl.appendChild(cardEl(Object.assign({},c,{sleeve:null})));$("#sr",b).innerHTML='<button class="btn" id="rm">Aus der Hülle nehmen</button>';$("#rm",b).onclick=function(){c.sleeve=null;save();sfx("slide");info();draw()}}
+  else{var mini=cardEl(Object.assign({},c,{sleeve:null}));mini.style.width="84px";mini.style.touchAction="none";mini.style.cursor="grab";src.appendChild(mini);
+   mini.addEventListener("pointerdown",function(e){drag(e,c,function(h){if(h.dataset.drop!=="sleeve")return;sl.appendChild(cardEl(Object.assign({},c,{sleeve:null})));sl.classList.add("go");mini.style.visibility="hidden";sfx("slide");setTimeout(function(){c.sleeve=cur;save();info();draw();toast("Karte gesleevt: "+cur)},850)})})}}
+ draw()}
+/* Binder */
+function vBinder(m){
+ var ds=["Nachtblau","Bordeaux","Schwarz-Gold"];
+ var h='<div class="row"><select id="bd">'+ds.map(function(d,i){return'<option value="'+i+'">Design: '+d+'</option>'}).join("")+'</select><button class="btn" id="pv">Zurück</button><span>Seite '+(pg+1)+'/'+S.pages+'</span><button class="btn" id="nx">Weiter</button><button class="btn" id="ap">Seite +</button></div>';
+ m.insertAdjacentHTML("beforeend",h);$("#bd",m).value=S.design;
+ $("#bd",m).onchange=function(){S.design=+this.value;save();render()};
+ $("#pv",m).onclick=function(){if(pg>0){pg--;render()}};$("#nx",m).onclick=function(){if(pg<S.pages-1){pg++;render()}};
+ $("#ap",m).onclick=function(){S.pages++;S.slots=S.slots.concat(Array(9).fill(null));pg=S.pages-1;save();render()};
+ var bi=document.createElement("div");bi.className="binder d"+S.design;var bp=document.createElement("div");bp.className="bpage";
+ for(var i=0;i<9;i++){(function(i){var gi=pg*9+i,s=document.createElement("div");s.className="slot";s.dataset.drop="slot";var id=S.slots[gi],c=id&&byId(id);
+  if(c){var el=cardEl(c);s.appendChild(el);el.addEventListener("pointerdown",function(e){drag(e,c,function(h){if(h.dataset.drop==="slot"){var gj=pg*9+[].indexOf.call(bp.children,h);var o=S.slots[gj];S.slots[gj]=c.id;S.slots[gi]=o||null;save();sfx("tick");render()}else if(h.dataset.drop==="tray"){S.slots[gi]=null;save();render()}},function(){openCard(c.id)})})}
+  else s.onclick=function(){if(sel){S.slots[gi]=sel;sel=null;save();sfx("tick");render()}else toast("Wähle unten erst eine Karte aus oder ziehe sie hierher")};
+  bp.appendChild(s)})(i)}
+ bi.appendChild(bp);m.appendChild(bi);
+ m.insertAdjacentHTML("beforeend",'<span class="lbl">Karten im Lager ohne Binderplatz – tippen und auf einen freien Platz tippen, oder direkt ziehen. Zum Herausnehmen auf diese Leiste ziehen.</span>');
+ var tr=document.createElement("div");tr.className="tray";tr.dataset.drop="tray";
+ var free=S.cards.filter(function(c){return!placed(c.id)});
+ if(!free.length)tr.innerHTML='<div class="empty" style="padding:20px;width:100%">Keine freien Karten.</div>';
+ free.forEach(function(c){var el=cardEl(c);if(sel===c.id)el.classList.add("sel");el.addEventListener("pointerdown",function(e){drag(e,c,function(h){if(h.dataset.drop==="slot"){var gj=pg*9+[].indexOf.call(bp.children,h);if(S.slots[gj]){toast("Dieser Platz ist belegt");return}S.slots[gj]=c.id;sel=null;save();sfx("tick");render()}},function(){sel=sel===c.id?null:c.id;render()})});tr.appendChild(el)});
+ m.appendChild(tr)}
+/* Hinzufügen */
+function vAdd(m){
+ m.innerHTML='<div class="note">Hier legst du echte Karten aus deiner Sammlung an. Es werden keine Daten erfunden: Leere Felder erscheinen als „unbekannt“. Ein Foto ist optional.</div>'+
+ '<span class="lbl">Name *</span><input type="text" id="n" placeholder="z. B. Glurak">'+
+ '<span class="lbl">Set</span><input type="text" id="s"><span class="lbl">Kartennummer</span><input type="text" id="u" placeholder="z. B. 006/165">'+
+ '<span class="lbl">Seltenheit</span><select id="r">'+RAR.map(function(r){return"<option>"+r+"</option>"}).join("")+'</select>'+
+ '<span class="lbl">Sprache</span><select id="l">'+LANG.map(function(r){return"<option>"+r+"</option>"}).join("")+'</select>'+
+ '<span class="lbl">Foto der Karte (optional)</span><input type="file" id="p" accept="image/*" style="color:var(--mut)">'+
+ '<div class="row"><button class="btn pri" id="go">Ins Kartenlager legen</button></div>';
+ var img=null;$("#p",m).onchange=function(){var f=this.files[0];if(!f)return;var rd=new FileReader();rd.onload=function(){var im=new Image();im.onload=function(){var w=420,h=Math.round(w*im.height/im.width);var cv=document.createElement("canvas");cv.width=w;cv.height=h;cv.getContext("2d").drawImage(im,0,0,w,h);img=cv.toDataURL("image/jpeg",.8);toast("Foto übernommen")};im.src=rd.result};rd.readAsDataURL(f)};
+ $("#go",m).onclick=function(){var n=$("#n",m).value.trim();if(!n){toast("Bitte einen Namen eingeben");return}
+  S.cards.push({id:"c"+Date.now()+Math.floor(Math.random()*1e4),name:n,set:$("#s",m).value.trim(),num:$("#u",m).value.trim(),rar:$("#r",m).value,lang:$("#l",m).value,img:img,sleeve:null});save();sfx("tick");toast("„"+n+"“ liegt im Kartenlager");tab="lager";sortBy="neu";render()}}
+/* Info */
+function vInfo(m){
+ m.innerHTML='<div class="note"><b style="color:var(--tx)">Stand dieser Version</b><br>Funktioniert: Kartenlager mit Sortierung und Dubletten-Anzeige, Karte drehen mit Holo-Effekt, manuelles Sleeven (inkl. Toploader) mit Animation und Ton, Binder mit Seiten, Designs und manuellem Einsortieren, Speicherung im Browser.<br><br><b style="color:var(--tx)">Noch nicht enthalten</b><br>Preise, Produktkatalog, 3D-Unboxing, Booster-Opening mit Pull-Chancen, Reißverschluss-Animation am Binder. Kartendaten und Bilder kommen live von TCGdex (Deutsch, 简体中文, English) und brauchen Internet. Diese Datei muss dafür selbst gehostet werden.</div>'+
+ '<div class="note"><b style="color:var(--tx)">Auf den iPhone-Home-Bildschirm</b><br>In Safari auf das Teilen-Symbol tippen und „Zum Home-Bildschirm“ wählen.</div>'+
+ '<div class="row"><button class="btn danger" id="rs">Alle Daten löschen</button></div>';
+ $("#rs",m).onclick=function(){if(!this.dataset.s){this.dataset.s=1;this.textContent="Wirklich alles löschen? Nochmal tippen";return}S={cards:[],design:0,pages:1,slots:Array(9).fill(null)};pg=0;sel=null;save();render();toast("Alles gelöscht")}}
+
+var LG="de",SETS={},sid=null,boost=null;
+function api(p){return fetch("https://api.tcgdex.net/v2/"+LG+p).then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);return r.json()})}
+function fail(el,e){el.innerHTML='<div class="empty">Daten konnten nicht geladen werden ('+esc(e.message)+'). Prüfe die Internetverbindung.</div>'}
+function mk(c,d){return{id:"c"+Date.now()+Math.floor(Math.random()*1e4),name:c.name||"unbekannt",set:d.name,num:c.localId+(d.cardCount&&d.cardCount.official?"/"+d.cardCount.official:""),rar:"unbekannt",lang:LG==="de"?"Deutsch":LG==="zh-cn"?"简体中文":"Andere",img:c.image?c.image+"/low.webp":null,sleeve:null,tid:c.id}}
+function fillRar(card){api("/cards/"+card.tid).then(function(x){if(x.rarity){card.rar=x.rarity;save()}}).catch(function(){})}
+function vSets(m){
+ if(boost)return vBoost(m);
+ m.innerHTML='<div class="row"><select id="lg"><option value="de">Deutsch</option><option value="zh-cn">简体中文</option><option value="en">English</option></select></div><div id="sx"><div class="empty">Lade …</div></div>';
+ var lg=$("#lg",m);lg.value=LG;lg.onchange=function(){LG=this.value;sid=null;render()};
+ var sx=$("#sx",m);
+ if(sid){api("/sets/"+sid).then(function(d){detail(sx,d)}).catch(function(e){fail(sx,e)});return}
+ (SETS[LG]?Promise.resolve(SETS[LG]):api("/sets").then(function(d){return SETS[LG]=d})).then(function(list){
+  sx.innerHTML='<div class="note">'+list.length+' Sets ('+LG+'), neueste zuerst. Quelle: TCGdex.</div><div class="grid" id="sg"></div>';
+  var g=$("#sg",sx);list.slice().reverse().forEach(function(s){var t=document.createElement("div");t.className="tile";
+   t.innerHTML='<div class="card" style="display:flex;align-items:center;justify-content:center;padding:6px;aspect-ratio:1">'+(s.logo?'<img alt="" loading="lazy" style="object-fit:contain" src="'+esc(s.logo)+'.png">':'<b>'+esc(s.name)+'</b>')+'</div><small>'+esc(s.name)+' · '+(s.cardCount?s.cardCount.total:"?")+'</small>';
+   t.onclick=function(){sid=s.id;render()};g.appendChild(t)})}).catch(function(e){fail(sx,e)})}
+function detail(sx,d){
+ var cs=d.cards||[];
+ sx.innerHTML='<div class="row"><button class="btn" id="bk">Zurück</button><b>'+esc(d.name)+'</b></div><div class="note">'+cs.length+' Karten in der Datenbank. Tippe eine Karte, um sie ins Kartenlager zu legen. Preise: keine Daten.</div><div class="row"><button class="btn pri" id="bo">Booster öffnen (10 Karten)</button></div><div class="grid" id="gx"></div>';
+ $("#bk",sx).onclick=function(){sid=null;render()};
+ $("#bo",sx).onclick=function(){var pool=cs.filter(function(c){return c.image}),pick=[];if(pool.length<10){toast("Zu wenige Karten mit Bild");return}
+  while(pick.length<10)pick.push(pool.splice(Math.floor(Math.random()*pool.length),1)[0]);
+  boost={d:d,items:pick.map(function(c){return{card:mk(c,d),on:false}})};sfx("slide");render()};
+ var gx=$("#gx",sx);cs.forEach(function(c){var t=document.createElement("div");t.className="tile";t.appendChild(cardEl(mk(c,d)));t.insertAdjacentHTML("beforeend","<small>"+esc(c.localId+" "+(c.name||""))+"</small>");
+  t.onclick=function(){var n=mk(c,d);S.cards.push(n);save();fillRar(n);sfx("tick");toast("„"+n.name+"“ im Kartenlager");nav()};gx.appendChild(t)})}
+function vBoost(m){
+ m.innerHTML='<div class="row"><button class="btn" id="bb">Fertig, zurück zum Set</button></div><div class="note">Zufallsziehung aus den echten Karten dieses Sets. Echte Pull-Chancen sind noch nicht eingebaut. Tippe die Karten in beliebiger Reihenfolge an, um sie aufzudecken. Aufgedeckte Karten liegen im Kartenlager, aufgedeckte Karten antippen öffnet die Ansicht mit Sleeve-Werkbank.</div><div class="grid" id="bg"></div>';
+ $("#bb",m).onclick=function(){boost=null;render()};
+ var g=$("#bg",m);
+ boost.items.forEach(function(it){var t=document.createElement("div");t.className="tile";var fl=document.createElement("div");fl.className="flip"+(it.on?" f":"");
+  fl.innerHTML='<div class="face back" style="transform:none"><div><b>Pokémon</b><br>Booster-Karte</div></div><div class="face" style="transform:rotateY(180deg)"></div>';
+  fl.lastChild.appendChild(cardEl(it.card));
+  t.onclick=function(){if(!it.on){it.on=true;S.cards.push(it.card);save();fillRar(it.card);fl.classList.add("f");sfx("slide");nav()}else openCard(it.card.id)};
+  t.appendChild(fl);g.appendChild(t)})}
+load();render();
+})();
+</script>
+</body>
+</html>
