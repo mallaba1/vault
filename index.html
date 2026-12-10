@@ -71,6 +71,23 @@ select,input[type=text]{background:var(--panel2);border:1px solid var(--line);co
 .lbl{color:var(--mut);font-size:12px;margin:12px 0 4px;display:block}
 .toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--panel2);border:1px solid var(--line);padding:10px 16px;border-radius:20px;z-index:80;font-size:14px}
 .note{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;color:var(--mut);font-size:13px;margin:10px 0}
+
+.pbox{position:relative;width:200px;height:150px;background:linear-gradient(160deg,#2a4aa8,#14214a);border:2px solid #e8c13a;border-radius:8px;display:flex;align-items:flex-end;justify-content:center;padding:10px;transform:rotateX(8deg) rotateY(-12deg);box-shadow:0 20px 30px #000a;overflow:hidden}
+.foil{position:absolute;inset:0;background:linear-gradient(120deg,#fff4,#fff1,#fff5)}
+.cutl{position:absolute;left:0;top:50%;height:3px;width:0;background:#ff4;box-shadow:0 0 8px #ff4}
+.cutarea{margin:10px auto;max-width:300px;padding:24px;text-align:center;border:2px dashed var(--acc);border-radius:12px;color:var(--acc);touch-action:none}
+.lid{position:absolute;left:0;right:0;top:0;height:45%;background:#3a58c0;border-bottom:2px solid #e8c13a;transform-origin:top;transition:transform .5s;display:flex;align-items:center;justify-content:center;font-size:12px;cursor:pointer}
+.lid.open{transform:rotateX(-110deg)}
+.pack{position:relative;width:150px;height:230px;margin:auto;background:linear-gradient(160deg,#e84a4a,#7a1020);border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;box-shadow:0 14px 26px #000a;color:#fff;text-align:center;padding:10px;overflow:hidden}
+.pack.torn{animation:tear .7s forwards}
+@keyframes tear{to{transform:translateY(40px) scale(.9);opacity:0}}
+.ptop{position:absolute;left:0;right:0;top:0;height:46px;background:repeating-linear-gradient(90deg,#fffa 0 6px,#fff4 6px 12px);touch-action:none;transform:translateX(calc(var(--p,0)*60px)) rotate(calc(var(--p,0)*-14deg));transform-origin:left top}
+.pack.mini{width:auto;height:auto;aspect-ratio:3/4;font-size:12px;cursor:pointer}.pack.mini.done{opacity:.3}
+.fab{position:fixed;left:14px;bottom:calc(76px + env(safe-area-inset-bottom,0px));z-index:40}
+.cover{position:absolute;inset:0;z-index:5;border-radius:16px;background:var(--b1);border:2px solid var(--b2)}
+.zl{position:absolute;left:6%;right:6%;top:50%;height:10px;background:repeating-linear-gradient(90deg,#bbb 0 4px,#666 4px 8px);border-radius:4px}
+.zs{position:absolute;top:50%;margin-top:-22px;width:34px;height:44px;background:var(--acc);border-radius:8px;touch-action:none}
+.zt{position:absolute;bottom:14px;left:0;right:0;text-align:center;color:#fffa;font-size:13px}
 </style>
 </head>
 <body>
@@ -101,7 +118,7 @@ function byId(id){return S.cards.filter(function(c){return c.id===id})[0]}
 function placed(id){return S.slots.indexOf(id)>=0}
 function toast(m){var t=document.createElement("div");t.className="toast";t.textContent=m;document.body.appendChild(t);setTimeout(function(){t.remove()},2200)}
 /* Sound */
-var AC;function sfx(kind){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();var d=kind==="slide"?0.5:0.12,n=AC.sampleRate*d,b=AC.createBuffer(1,n,AC.sampleRate),a=b.getChannelData(0);for(var i=0;i<n;i++){a[i]=(Math.random()*2-1)*(1-i/n)*(kind==="slide"?0.35:0.5)}var s=AC.createBufferSource();s.buffer=b;var f=AC.createBiquadFilter();f.type="bandpass";f.frequency.value=kind==="slide"?2200:900;s.connect(f);f.connect(AC.destination);s.start()}catch(x){}}
+var AC;function sfx(kind){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();var d=kind==="rip"?0.7:kind==="slide"?0.5:0.12,n=AC.sampleRate*d,b=AC.createBuffer(1,n,AC.sampleRate),a=b.getChannelData(0);for(var i=0;i<n;i++){a[i]=(Math.random()*2-1)*(1-i/n)*(kind==="slide"?0.35:0.5)}var s=AC.createBufferSource();s.buffer=b;var f=AC.createBiquadFilter();f.type="bandpass";f.frequency.value=kind==="rip"?3500:kind==="slide"?2200:900;s.connect(f);f.connect(AC.destination);s.start()}catch(x){}}
 /* Karten-Element */
 function cardEl(c,holo){var d=document.createElement("div");d.className="card"+(c.sleeve?" sl":"");if(c.sleeve){var sc=SLEEVES.filter(function(s){return s[0]===c.sleeve})[0];if(sc)d.style.setProperty("--sc",sc[1])}
  d.innerHTML=(c.img?'<img loading="lazy" alt="'+esc(c.name)+'" src="'+c.img+'">':'<div class="ph"><b>'+esc(c.name)+'</b><span>'+esc(c.set||"Set unbekannt")+' · '+esc(c.num||"–")+'</span></div>')+(holo?'<div class="holo"></div>':"");return d}
@@ -117,7 +134,7 @@ function drag(e,c,onDrop,onTap,hotSel){
 /* Navigation */
 function nav(){var n=$("#nav");n.innerHTML="";[["lager","Lager"],["binder","Binder"],["sets","Sets"],["add","Hinzufügen"],["info","Info"]].forEach(function(t){var b=document.createElement("button");b.className=tab===t[0]?"on":"";b.innerHTML='<svg viewBox="0 0 24 24">'+IC[t[0]]+'</svg>'+t[1];b.onclick=function(){tab=t[0];render()};n.appendChild(b)});
  $("#cnt").textContent=S.cards.length+" Karten"}
-function render(){nav();var m=$("#main");m.innerHTML="";({lager:vLager,binder:vBinder,sets:vSets,add:vAdd,info:vInfo})[tab](m)}
+function render(){nav();var m=$("#main");m.innerHTML="";({lager:vLager,binder:vBinder,sets:vSets,add:vAdd,info:vInfo})[tab](m);fab()}
 /* Lager */
 function vLager(m){
  var h=document.createElement("div");h.innerHTML='<div class="row"><select id="so"><option value="neu">Neueste zuerst</option><option value="name">Name A–Z</option><option value="set">Set</option><option value="rar">Seltenheit</option></select><button class="btn" id="fr">'+(onlyFree?"Alle zeigen":"Nur ohne Binderplatz")+'</button></div>';m.appendChild(h);
@@ -170,7 +187,7 @@ function vBinder(m){
   if(c){var el=cardEl(c);s.appendChild(el);el.addEventListener("pointerdown",function(e){drag(e,c,function(h){if(h.dataset.drop==="slot"){var gj=pg*9+[].indexOf.call(bp.children,h);var o=S.slots[gj];S.slots[gj]=c.id;S.slots[gi]=o||null;save();sfx("tick");render()}else if(h.dataset.drop==="tray"){S.slots[gi]=null;save();render()}},function(){openCard(c.id)})})}
   else s.onclick=function(){if(sel){S.slots[gi]=sel;sel=null;save();sfx("tick");render()}else toast("Wähle unten erst eine Karte aus oder ziehe sie hierher")};
   bp.appendChild(s)})(i)}
- bi.appendChild(bp);m.appendChild(bi);
+ bi.appendChild(bp);bi.style.position="relative";if(!zipOpen)addZip(bi);m.appendChild(bi);
  m.insertAdjacentHTML("beforeend",'<span class="lbl">Karten im Lager ohne Binderplatz – tippen und auf einen freien Platz tippen, oder direkt ziehen. Zum Herausnehmen auf diese Leiste ziehen.</span>');
  var tr=document.createElement("div");tr.className="tray";tr.dataset.drop="tray";
  var free=S.cards.filter(function(c){return!placed(c.id)});
@@ -191,7 +208,7 @@ function vAdd(m){
   S.cards.push({id:"c"+Date.now()+Math.floor(Math.random()*1e4),name:n,set:$("#s",m).value.trim(),num:$("#u",m).value.trim(),rar:$("#r",m).value,lang:$("#l",m).value,img:img,sleeve:null});save();sfx("tick");toast("„"+n+"“ liegt im Kartenlager");tab="lager";sortBy="neu";render()}}
 /* Info */
 function vInfo(m){
- m.innerHTML='<div class="note"><b style="color:var(--tx)">Stand dieser Version</b><br>Funktioniert: Kartenlager mit Sortierung und Dubletten-Anzeige, Karte drehen mit Holo-Effekt, manuelles Sleeven (inkl. Toploader) mit Animation und Ton, Binder mit Seiten, Designs und manuellem Einsortieren, Speicherung im Browser.<br><br><b style="color:var(--tx)">Noch nicht enthalten</b><br>Preise, Produktkatalog, 3D-Unboxing, Booster-Opening mit Pull-Chancen, Reißverschluss-Animation am Binder. Kartendaten und Bilder kommen live von TCGdex (Deutsch, 简体中文, English) und brauchen Internet. Diese Datei muss dafür selbst gehostet werden.</div>'+
+ m.innerHTML='<div class="note"><b style="color:var(--tx)">Stand dieser Version</b><br>Funktioniert: Kartenlager mit Sortierung und Dubletten-Anzeige, Karte drehen mit Holo-Effekt, manuelles Sleeven (inkl. Toploader) mit Animation und Ton, Binder mit Seiten, Designs und manuellem Einsortieren, Speicherung im Browser.<br><br><b style="color:var(--tx)">Noch nicht enthalten</b><br>Preise, vollständiger Produktkatalog (aktuell 8 Produkttypen mit typischen Inhalten), echte 3D-Ansicht der Boxen (aktuell vereinfachte Box), Japan-Produkte, Energie- und Codekarten im Pack.<br><br><b style="color:var(--tx)">Pull-Chancen</b><br>Geschätzt aus der Häufigkeit der Seltenheiten im jeweiligen Set, keine offiziellen oder gemessenen Werte. Kartendaten und Bilder kommen live von TCGdex (Deutsch, 简体中文, English) und brauchen Internet. Diese Datei muss dafür selbst gehostet werden.</div>'+
  '<div class="note"><b style="color:var(--tx)">Auf den iPhone-Home-Bildschirm</b><br>In Safari auf das Teilen-Symbol tippen und „Zum Home-Bildschirm“ wählen.</div>'+
  '<div class="row"><button class="btn danger" id="rs">Alle Daten löschen</button></div>';
  $("#rs",m).onclick=function(){if(!this.dataset.s){this.dataset.s=1;this.textContent="Wirklich alles löschen? Nochmal tippen";return}S={cards:[],design:0,pages:1,slots:Array(9).fill(null)};pg=0;sel=null;save();render();toast("Alles gelöscht")}}
@@ -202,7 +219,7 @@ function fail(el,e){el.innerHTML='<div class="empty">Daten konnten nicht geladen
 function mk(c,d){return{id:"c"+Date.now()+Math.floor(Math.random()*1e4),name:c.name||"unbekannt",set:d.name,num:c.localId+(d.cardCount&&d.cardCount.official?"/"+d.cardCount.official:""),rar:"unbekannt",lang:LG==="de"?"Deutsch":LG==="zh-cn"?"简体中文":"Andere",img:c.image?c.image+"/low.webp":null,sleeve:null,tid:c.id}}
 function fillRar(card){api("/cards/"+card.tid).then(function(x){if(x.rarity){card.rar=x.rarity;save()}}).catch(function(){})}
 function vSets(m){
- if(boost)return vBoost(m);
+ if(bx&&!boost)return vBox(m);if(boost)return vBoost(m);
  m.innerHTML='<div class="row"><select id="lg"><option value="de">Deutsch</option><option value="zh-cn">简体中文</option><option value="en">English</option></select></div><div id="sx"><div class="empty">Lade …</div></div>';
  var lg=$("#lg",m);lg.value=LG;lg.onchange=function(){LG=this.value;sid=null;render()};
  var sx=$("#sx",m);
@@ -214,22 +231,69 @@ function vSets(m){
    t.onclick=function(){sid=s.id;render()};g.appendChild(t)})}).catch(function(e){fail(sx,e)})}
 function detail(sx,d){
  var cs=d.cards||[];
- sx.innerHTML='<div class="row"><button class="btn" id="bk">Zurück</button><b>'+esc(d.name)+'</b></div><div class="note">'+cs.length+' Karten in der Datenbank. Tippe eine Karte, um sie ins Kartenlager zu legen. Preise: keine Daten.</div><div class="row"><button class="btn pri" id="bo">Booster öffnen (10 Karten)</button></div><div class="grid" id="gx"></div>';
+ sx.innerHTML='<div class="row"><button class="btn" id="bk">Zurück</button><b>'+esc(d.name)+'</b></div><div class="note">'+cs.length+' Karten in der Datenbank. Tippe eine Karte, um sie ins Kartenlager zu legen. Preise: keine Daten.</div><div class="row"><select id="pr"></select><button class="btn pri" id="bo">Öffnen</button></div><div class="note">Packinhalte typisch, nicht für jedes Set geprüft. Pull-Chancen sind Schätzungen.</div><div class="grid" id="gx"></div>';
  $("#bk",sx).onclick=function(){sid=null;render()};
- $("#bo",sx).onclick=function(){var pool=cs.filter(function(c){return c.image}),pick=[];if(pool.length<10){toast("Zu wenige Karten mit Bild");return}
-  while(pick.length<10)pick.push(pool.splice(Math.floor(Math.random()*pool.length),1)[0]);
-  boost={d:d,items:pick.map(function(c){return{card:mk(c,d),on:false}})};sfx("slide");render()};
+ var ps=$("#pr",sx);PR.forEach(function(p,i){ps.add(new Option(p[0],i))});
+ $("#bo",sx).onclick=function(){var p=PR[+ps.value];sfx("tick");bx={d:d,prod:p,step:"loading",prog:"0%",packs:p[1]?Array(p[1]).fill(0):[],extras:p[2].slice(),p:0,cur:0};render();
+  ensureRar(d,function(a,n){bx.prog=Math.round(a/n*100)+"%";var e=$("#ld");if(e)e.textContent=bx.prog}).then(function(){bx.step=(p[1]===1&&!p[2].length)?"tear":"seal";render()}).catch(function(e){toast("Fehler: "+e.message);bx=null;render()})};
  var gx=$("#gx",sx);cs.forEach(function(c){var t=document.createElement("div");t.className="tile";t.appendChild(cardEl(mk(c,d)));t.insertAdjacentHTML("beforeend","<small>"+esc(c.localId+" "+(c.name||""))+"</small>");
   t.onclick=function(){var n=mk(c,d);S.cards.push(n);save();fillRar(n);sfx("tick");toast("„"+n.name+"“ im Kartenlager");nav()};gx.appendChild(t)})}
 function vBoost(m){
- m.innerHTML='<div class="row"><button class="btn" id="bb">Fertig, zurück zum Set</button></div><div class="note">Zufallsziehung aus den echten Karten dieses Sets. Echte Pull-Chancen sind noch nicht eingebaut. Tippe die Karten in beliebiger Reihenfolge an, um sie aufzudecken. Aufgedeckte Karten liegen im Kartenlager, aufgedeckte Karten antippen öffnet die Ansicht mit Sleeve-Werkbank.</div><div class="grid" id="bg"></div>';
- $("#bb",m).onclick=function(){boost=null;render()};
+ m.innerHTML='<div class="row"><button class="btn" id="bb">Fertig, zurück zum Set</button></div><div class="note">Karten in Packreihenfolge (Karte 10 ist der Rare-Slot). Seltenheiten aus der Datenbank, Pull-Chancen sind Schätzungen. Tippe die Karten in beliebiger Reihenfolge an, um sie aufzudecken. Aufgedeckte Karten liegen im Kartenlager, aufgedeckte Karten antippen öffnet die Ansicht mit Sleeve-Werkbank.</div><div class="grid" id="bg"></div>';
+ $("#bb",m).onclick=function(){boost=null;if(bx){if(bx.prod[1]===1)bx=null;else bx.step="inside"}render()};
  var g=$("#bg",m);
  boost.items.forEach(function(it){var t=document.createElement("div");t.className="tile";var fl=document.createElement("div");fl.className="flip"+(it.on?" f":"");
   fl.innerHTML='<div class="face back" style="transform:none"><div><b>Pokémon</b><br>Booster-Karte</div></div><div class="face" style="transform:rotateY(180deg)"></div>';
   fl.lastChild.appendChild(cardEl(it.card));
   t.onclick=function(){if(!it.on){it.on=true;S.cards.push(it.card);save();fillRar(it.card);fl.classList.add("f");sfx("slide");nav()}else openCard(it.card.id)};
-  t.appendChild(fl);g.appendChild(t)})}
+  t.appendChild(fl);t.insertAdjacentHTML("beforeend","<small>Karte "+(boost.items.indexOf(it)+1)+"</small>");g.appendChild(t)})}
+
+var RC={},bx=null,zipOpen=false;
+var PR=[["Booster",1,[]],["3er-Blister",3,["1 Promokarte"]],["Mini-Tin",2,["1 Art-Karte","Sticker"]],["Tin",4,["1 Promokarte"]],["Booster Bundle",6,[]],["Build & Battle Box",4,["40-Karten-Deck","1 Promokarte"]],["Elite Trainer Box",9,["65 Sleeves","45 Energiekarten","6 Würfel","Münze","Schadensmarken","Spielerleitfaden","1 Promokarte"]],["Booster-Display",36,[]]];
+function ensureRar(d,prog){var k=LG+d.id;if(RC[k])return Promise.resolve(RC[k]);var cs=d.cards||[],m={},i=0,done=0;
+ function w(){if(i>=cs.length)return Promise.resolve();var c=cs[i++];return api("/cards/"+c.id).then(function(x){m[c.id]=x.rarity||"unbekannt"}).catch(function(){m[c.id]="unbekannt"}).then(function(){prog(++done,cs.length);return w()})}
+ var ws=[];for(var j=0;j<10;j++)ws.push(w());return Promise.all(ws).then(function(){return RC[k]=m})}
+function genPack(d,m){var cs=(d.cards||[]).filter(function(c){return c.image}),by={};
+ cs.forEach(function(c){var r=m[c.id]||"unbekannt";(by[r]=by[r]||[]).push(c)});
+ var rs=Object.keys(by).sort(function(a,b){return by[b].length-by[a].length}),used={},out=[];
+ var com=by[rs[0]]||cs,unc=by[rs[1]]||com,rare=by[rs[2]]||unc,hits=rs.slice(3);
+ function pk(a){for(var i=0;i<30;i++){var c=a[Math.floor(Math.random()*a.length)];if(!used[c.id]){used[c.id]=1;return c}}return a[0]}
+ var i;for(i=0;i<5;i++)out.push(pk(com));for(i=0;i<3;i++)out.push(pk(unc));out.push(pk(com.concat(unc)));
+ var last=rare;
+ if(hits.length&&Math.random()<0.28){var w=hits.map(function(h,k){return Math.pow(.4,k)}),sm=w.reduce(function(a,b){return a+b}),r=Math.random()*sm,k=0;while(k<w.length-1&&r>w[k]){r-=w[k];k++}last=by[hits[k]]}
+ out.push(pk(last));return out}
+function track(el,mv,end){el.addEventListener("pointerdown",function(e){var sx=e.clientX,sy=e.clientY;
+ function m(ev){mv(ev.clientX-sx,ev.clientY-sy);ev.preventDefault()}
+ function u(){removeEventListener("pointermove",m);removeEventListener("pointerup",u);removeEventListener("pointercancel",u);if(end)end()}
+ addEventListener("pointermove",m,{passive:false});addEventListener("pointerup",u);addEventListener("pointercancel",u)})}
+function vBox(m){var b=bx,t=b.prod[0];
+ var top='<div class="row"><button class="btn" id="bq">Abbrechen</button><b>'+esc(t)+' · '+esc(b.d.name)+'</b></div>';
+ var box=function(inner){return'<div class="stage"><div class="pbox" style="perspective:500px">'+inner+'<b>'+esc(t)+'</b></div></div>'};
+ if(b.step==="loading"){m.innerHTML=top+'<div class="empty">Lade Seltenheiten … <span id="ld">'+b.prog+'</span></div>'}
+ else if(b.step==="seal"){m.innerHTML=top+'<div class="note">Die Box ist versiegelt. Nimm das Cuttermesser.</div>'+box('<div class="foil"></div>')+'<div class="row"><button class="btn pri" id="go">Cuttermesser nehmen</button></div>';$("#go",m).onclick=function(){b.step="cut";b.p=0;sfx("tick");render()}}
+ else if(b.step==="cut"){m.innerHTML=top+'<div class="note">Ziehe mit dem Finger von links nach rechts über die Fläche, um die Folie aufzuschneiden.</div>'+box('<div class="foil"><div class="cutl" id="cl"></div></div>')+'<div class="cutarea" id="ca">Hier entlang schneiden</div>';var cl=$("#cl",m);b.p=0;
+  track($("#ca",m),function(dx){var p=Math.max(0,Math.min(1,dx/220));cl.style.width=p*100+"%";b.p=p;if(Math.random()<.3)sfx("tick")},function(){if(b.p>=.95){b.step="peel";b.dy=0;sfx("slide");render()}})}
+ else if(b.step==="peel"){m.innerHTML=top+'<div class="note">Ziehe die Folie mit dem Finger nach oben ab.</div>'+box('<div class="foil" id="fo" style="touch-action:none;background:linear-gradient(120deg,#fff7,#fff3,#fff8)"></div>');var fo=$("#fo",m);b.dy=0;
+  track(fo,function(dx,dy){b.dy=Math.min(0,dy);fo.style.transform="translateY("+b.dy+"px) skewX("+(dx/20)+"deg)";fo.style.opacity=Math.max(.1,1+b.dy/160);if(Math.random()<.4)sfx("tick")},function(){if(b.dy<-90){b.step="lid";sfx("slide");render()}else{fo.style.transform="";fo.style.opacity=1}})}
+ else if(b.step==="lid"){m.innerHTML=top+'<div class="note">Tippe auf den Deckel, um die Box zu öffnen.</div>'+box('<div class="lid" id="li">Deckel</div>');$("#li",m).onclick=function(){this.classList.add("open");sfx("slide");setTimeout(function(){b.step="inside";render()},650)}}
+ else if(b.step==="inside"){var h=top+'<div class="note">Nimm die Teile heraus, indem du sie antippst. Tippe einen Booster an, um ihn zu öffnen. Karten aus Promo-/Zubehörteilen sind noch nicht in der Datenbank.</div><div class="row" id="ex"></div><div class="grid" id="pg"></div>';m.innerHTML=h;
+  b.extras.forEach(function(x,i){var e=document.createElement("button");e.className="btn";e.textContent=x;e.onclick=function(){b.extras.splice(i,1);sfx("tick");toast("Herausgenommen: "+x);render()};$("#ex",m).appendChild(e)});
+  b.packs.forEach(function(v,i){var p=document.createElement("div");p.className="pack mini"+(v?" done":"");p.innerHTML="<b>Booster "+(i+1)+"</b><span>"+(v?"geöffnet":"antippen")+"</span>";if(!v)p.onclick=function(){b.cur=i;b.step="tear";b.p=0;sfx("tick");render()};$("#pg",m).appendChild(p)})}
+ else if(b.step==="tear"){m.innerHTML=top+'<div class="note">Ziehe mit dem Finger über die obere Kante des Boosters, um ihn aufzureißen.</div><div class="stage"><div class="pack" id="pk"><div class="ptop" id="pt"></div><b>'+esc(b.d.name)+'</b><span>Booster</span></div></div><div class="row"><button class="btn" id="tp">Stattdessen antippen</button></div>';
+  var pt=$("#pt",m),pk=$("#pk",m),go=false;b.p=0;
+  function open(){if(go)return;go=true;sfx("rip");pk.classList.add("torn");setTimeout(function(){var rm=RC[LG+b.d.id],list=genPack(b.d,rm);boost={d:b.d,items:list.map(function(c){var cd=mk(c,b.d);cd.rar=rm[c.id]||"unbekannt";return{card:cd,on:false}})};b.packs[b.cur]=1;render()},700)}
+  track(pt,function(dx){var p=Math.max(0,Math.min(1,dx/200));pt.style.setProperty("--p",p);b.p=p;if(Math.random()<.4)sfx("tick")},function(){if(b.p>=.9)open();else pt.style.setProperty("--p",0)});
+  $("#tp",m).onclick=open}
+ var q=$("#bq",m);if(q)q.onclick=function(){bx=null;render()}}
+function addZip(bi){var cv=document.createElement("div");cv.className="cover";cv.innerHTML='<div class="zl"></div><div class="zs" style="left:6%"></div><div class="zt">Zieh den Reißverschluss mit dem Finger auf (oder tippe ihn an)</div>';bi.appendChild(cv);var zs=cv.querySelector(".zs"),cur=0;
+ function zp(p){cur=p;cv.style.clipPath="inset(0 0 0 "+(p*100)+"%)";zs.style.left=(6+p*88)+"%"}
+ function fin(){zipOpen=true;cv.remove();toast("Binder geöffnet")}
+ track(zs,function(dx){zp(Math.max(0,Math.min(1,dx/(cv.clientWidth*.88))));if(Math.random()<.5)sfx("tick")},function(){if(cur>=.9)fin();else if(cur<.03){var iv=setInterval(function(){zp(cur+.04);sfx("tick");if(cur>=1){clearInterval(iv);fin()}},30)}})}
+function fab(){var o=$("#fab");if(o)o.remove();if(!(bx||boost)||tab!=="sets")return;var b=document.createElement("button");b.id="fab";b.className="btn pri fab";b.textContent="Sleeves";
+ b.onclick=function(){var l=S.cards.filter(function(c){return!c.sleeve});if(!l.length){toast("Keine Karten ohne Hülle im Lager");return}
+  var mo=document.createElement("div");mo.className="modal";mo.innerHTML='<div class="sheet"><b>Karte zum Sleeven wählen</b><div class="grid" id="fg" style="margin-top:10px"></div><div class="row"><button class="btn pri" id="fx">Schließen</button></div></div>';document.body.appendChild(mo);
+  var g=$("#fg",mo);l.slice().reverse().forEach(function(c){var t=document.createElement("div");t.className="tile";t.appendChild(cardEl(c));t.onclick=function(){mo.remove();openCard(c.id);var q=$(".modal #b2");if(q)q.click()};g.appendChild(t)});
+  $("#fx",mo).onclick=function(){mo.remove()}};document.body.appendChild(b)}
 load();render();
 })();
 </script>
